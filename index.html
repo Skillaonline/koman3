@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Операция «Тайный агент» — Стратегия и нейроисследования</title>
+  <style>
+    :root {
+      --bg-main: #020b0e;
+      --bg-card: #07171d;
+      --accent: #23ff9a;
+      --accent-soft: rgba(35, 255, 154, 0.25);
+      --danger: #ff4b6b;
+      --text-main: #f4f9fb;
+      --text-muted: #7b98a6;
+      --border-subtle: #12323d;
+      --shadow-soft: 0 0 25px rgba(0, 255, 153, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 10% 0, #04333f 0, transparent 55%),
+        radial-gradient(circle at 90% 100%, #021f1f 0, transparent 55%),
+        var(--bg-main);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 960px;
+      background: linear-gradient(145deg, rgba(0,0,0,0.9), rgba(2, 32, 38, 0.97));
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-soft);
+      padding: 16px 16px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .app { padding: 20px 24px 26px; }
+    }
+
+    .scanline {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.25) 0,
+        rgba(0, 0, 0, 0.25) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      mix-blend-mode: soft-light;
+      opacity: 0.35;
+      z-index: 1;
+    }
+
+    header {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 12px;
+    }
+
+    .header-title {
+      font-size: 1.2rem;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .header-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .header-tagline {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .header-tagline span.highlight {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+    }
+
+    .top-panel {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      grid-template-rows: auto auto;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .top-panel { grid-template-columns: 1fr; }
+    }
+
+    .panel-card {
+      background: linear-gradient(135deg, rgba(7,23,29,0.95), rgba(3, 17, 22, 0.98));
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(35,255,154,0.18), transparent 55%);
+      opacity: 0.22;
+      pointer-events: none;
+    }
+
+    .panel-card h2 {
+      margin: 0 0 6px;
+      font-size: 0.8rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .team-input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(0,0,0,0.4);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .team-input::placeholder { color: #4b6875; }
+
+    .timer-display {
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 1.5rem;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timer-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .timer-display span {
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.6);
+      border: 1px solid var(--accent-soft);
+      min-width: 90px;
+      text-align: center;
+    }
+
+    .timer-display.warning span {
+      border-color: var(--danger);
+      color: var(--danger);
+      animation: pulse 1s infinite;
+    }
+
+    .timer-status {
+      margin-top: 3px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .progress-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-bar {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(5,35,40,0.9);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .progress-fill {
+      position: absolute;
+      inset: 0;
+      width: 0;
+      background: linear-gradient(90deg, rgba(35,255,154,0.1), var(--accent));
+      box-shadow: 0 0 15px rgba(35,255,154,0.55);
+      transition: width 0.4s ease-out;
+    }
+
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .progress-info span strong {
+      color: var(--accent);
+    }
+
+    .departments {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .department {
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: radial-gradient(circle at 0 0, rgba(35,255,154,0.18), transparent 60%);
+      background-color: rgba(5, 20, 24, 0.95);
+      padding: 10px 10px 12px;
+    }
+
+    @media (min-width: 768px) {
+      .department { padding: 12px 14px 14px; }
+    }
+
+    .department-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .department-title {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+
+    .department-badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-soft);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    .tasks-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 580px) {
+      .tasks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .mission-card {
+      background: rgba(0,0,0,0.7);
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      padding: 8px 9px 9px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mission-card::before {
+      content: attr(data-task-label);
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: rgba(123,152,166,0.6);
+    }
+
+    .mission-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .mission-dept {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+
+    .mission-notes {
+      width: 100%;
+      min-height: 56px;
+      max-height: 120px;
+      resize: vertical;
+      margin-top: 2px;
+      padding: 6px 7px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(1, 10, 13, 0.9);
+      color: var(--text-main);
+      font-size: 0.8rem;
+    }
+
+    .mission-notes::placeholder { color: #4b6875; }
+
+    .mission-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .mission-footer label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .mission-footer input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .mission-status-chip {
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mission-card.completed {
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(35,255,154,0.45);
+    }
+
+    .mission-card.completed .mission-status-chip {
+      border-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .mission-card.completed .mission-title {
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+      text-decoration-color: rgba(35,255,154,0.7);
+    }
+
+    .final-section {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1.1fr 1.4fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .final-section { grid-template-columns: 1fr; }
+    }
+
+    .final-card {
+      background: rgba(3, 13, 18, 0.95);
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      padding: 10px 11px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .final-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 0, rgba(35,255,154,0.25), transparent 60%);
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .final-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+    }
+
+    .final-title-main {
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .final-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .final-code-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .final-code-input {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(0,0,0,0.7);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      text-transform: lowercase;
+    }
+
+    .btn {
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: radial-gradient(circle at 0 0, rgba(35,255,154,0.35), rgba(0,0,0,0.8));
+      color: var(--bg-main);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 7px 10px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 14px rgba(35,255,154,0.6);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .final-message {
+      font-size: 0.78rem;
+      min-height: 1.2em;
+      color: var(--text-muted);
+    }
+
+    .final-message.success { color: var(--accent); }
+    .final-message.error   { color: var(--danger); }
+
+    .dossier-title {
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .dossier-title span {
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.75rem;
+    }
+
+    .dossier-area {
+      width: 100%;
+      min-height: 120px;
+      max-height: 220px;
+      resize: vertical;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(0,0,0,0.75);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      white-space: pre-wrap;
+    }
+
+    .dossier-area[readonly] { opacity: 0.96; }
+
+    .reset-link {
+      margin-top: 10px;
+      font-size: 0.7rem;
+      color: #496a77;
+      text-align: right;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
+
+    .reset-link:hover { color: #6e94a6; }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255,75,107,0.75); }
+      70% { box-shadow: 0 0 0 12px rgba(255,75,107,0); }
+      100% { box-shadow: 0 0 0 0 rgba(255,75,107,0); }
+    }
+  </style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="app">
+  <header>
+    <div class="header-title">Операция «Тайный агент»</div>
+    <div class="header-sub">Панель команды · Стратегия & Нейробиология · Конфиденциально</div>
+    <div class="header-tagline">
+      <span>Когда всё кажется очевидным, начинается <span class="highlight">настоящее задание</span>.</span>
+      <span>Стратегия, гипотезы и импульсы мозга — всё идёт в общую картину.</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="top-panel">
+      <div class="panel-card">
+        <h2>Позывной команды</h2>
+        <input id="team-name" class="team-input" type="text" placeholder="Например: «Сектор Альфа»" />
+      </div>
+
+      <div class="panel-card">
+        <h2>Таймер операции</h2>
+        <div id="timer" class="timer-display">
+          <div class="timer-label">Осталось</div>
+          <span id="timer-value">50:00</span>
+        </div>
+        <div id="timer-status" class="timer-status">На миссию отведено 50 минут.</div>
+      </div>
+
+      <div class="panel-card" style="grid-column: 1 / -1;">
+        <h2>Прогресс миссии</h2>
+        <div class="progress-wrapper">
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <div class="progress-info">
+            <span>Выполнено: <strong id="progress-steps">0 / 9 шагов</strong></span>
+            <span>Завершено: <strong id="progress-percent">0%</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="departments">
+      <!-- ОТДЕЛ СТРАТЕГИЧЕСКОГО ПЛАНИРОВАНИЯ -->
+      <div class="department" id="dept-strategy">
+        <div class="department-header">
+          <div class="department-title">Отдел стратегического планирования</div>
+          <div class="department-badge">Задания #1–#5</div>
+        </div>
+        <div class="tasks-grid">
+          <div class="mission-card" data-task-id="1" data-task-label="#1">
+            <div class="mission-title">Задание #1</div>
+            <div class="mission-dept">Стратегическое планирование</div>
+            <textarea class="mission-notes" placeholder="Зафиксируйте цель, ограничения и ключевую точку маршрута."></textarea>
+            <div class="mission-footer">
+              <label><input type="checkbox" class="mission-complete"> Выполнено</label>
+              <div class="mission-status-chip">Сценарий в разработке</div>
+            </div>
+          </div>
+
+          <div class="mission-card" data-task-id="2" data-task-label="#2">
+            <div class="mission-title">Задание #2</div>
+            <div class="mission-dept">Стратегическое планирование</div>
+            <textarea class="mission-notes" placeholder="Что стало следующей точкой? Место, фамилия, объект — всё, что ведёт дальше."></textarea>
+            <div class="mission-footer">
+              <label><input type="checkbox" class="mission-complete"> Выполнено</label>
+              <div class="mission-status-chip">Сценарий в разработке</div>
+            </div>
+          </div>
+
+          <div class="mission-card" data-task-id="3" data-task-label="#3">
+            <div class="mission-title">Задание #3</div>
+            <div class="mission-dept">Стратегическое планирование</div>
+            <textarea class="mission-notes" placeholder="Соберите улики, которые повторяются: имена, первые буквы, числа, координаты."></textarea>
+            <div class="mission-footer">
+              <label><input type="checkbox" class="mission-complete"> Выполнено</label>
+              <div class="mission-status-chip">Сценарий в разработке</div>
+            </div>
+          </div>
+
+          <div class="mission-card" data-task-id="4" data-task-label="#4">
+            <div class="mission-title">Задание #4</div>
+            <div class="mission-dept">Стратегическое планирование</div>
+            <textarea class="mission-notes" placeholder="Какой стратегический вывод вы сделали? Куда ведёт цепочка?"></textarea>
+            <div class="mission-footer">
+              <label><input type="checkbox" class="mission-complete"> Выполнено</label>
+              <div class="mission-status-chip">Сценарий в разработке</div>
+            </div>
+          </div>
+
+          <div class="mission-card" data-task-id="5" data-task-label="#5">
+            <div class="mission-title">Задание #5</div>
+            <div class="mission-dept">Стратегическое планирование</div>
+            <textarea class="mission-notes" placeholder="Итог блока: ключевые фамилии, буквы, слова, которые могут войти в финальный код."></textarea>
+            <div class="mission-footer">
+              <label><input type="checkbox" class="mission-complete"> Выполнено</label>
+              <div class="mission-status-chip">Сценарий в разработке</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ОТДЕЛ НЕЙРОБИОЛОГИЧЕСКИХ ИССЛЕДОВАНИЙ -->
+      <div class="department" id="dept-neuro">
+        <div class="department-header">
+          <div class="department-title">Отдел нейробиологических исследований</div>
+          <div class="department-badge">Задания #6–#8</div>
+        </div>
+        <div class="tasks-grid">
+          <div class="mission-card" data-task-id="6" data-task-label="#6">
+            <div class="mission-title">Задание #6</div>
+            <div class="mission-dept">Нейробиологические исследования</div>
+            <textarea class="mission-notes" placeholder="Какие сигналы/реакции вы заметили? Отметьте всё необычное в поведении и данных."></textarea>
+            <div class="mission-footer">
+              <label><input type="checkbox" class="mission-complete"> Выполнено</label>
+              <div class="mission-status-chip">Эксперимент в процессе</div>
+            </div>
+          </div>
+
+          <div class="mission-card" data-task-id="7" data-task-label="#7">
+            <div class="mission-title">Задание #7</div>
+            <div class="mission-dept">Нейробиологические исследования</div>
+            <textarea class="mission-notes" placeholder="Какие стимулы запустили нужную реакцию? Какие — оказались ложными?"></textarea>
+            <div class="mission-footer">
+              <label><input type="checkbox" class="mission-complete"> Выполнено</label>
+              <div class="mission-status-chip">Эксперимент в процессе</div>
+            </div>
+          </div>
+
+          <div class="mission-card" data-task-id="8" data-task-label="#8">
+            <div class="mission-title">Задание #8</div>
+            <div class="mission-dept">Нейробиологические исследования</div>
+            <textarea class="mission-notes" placeholder="Сопоставьте улики: какие паттерны повторяются в данных, именах, буквах, кодах?"></textarea>
+            <div class="mission-footer">
+              <label><input type="checkbox" class="mission-complete"> Выполнено</label>
+              <div class="mission-status-chip">Эксперимент в процессе</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-section">
+      <div class="final-card">
+        <div class="final-title-main">Финальный код</div>
+        <h3>Шаг #9 · Сведение стратегии и данных</h3>
+        <p class="final-desc">
+          Объедините стратегические выводы и результаты нейроисследований.
+          Когда будете уверены, введите слово-код. Регистр букв не важен.
+        </p>
+        <div class="final-code-row">
+          <input id="final-code" class="final-code-input" type="text" placeholder="введите код…" autocomplete="off" />
+          <button id="check-code" class="btn">Проверить</button>
+        </div>
+        <div id="final-message" class="final-message">
+          Код активирует завершение миссии. Ошибок лучше не допускать.
+        </div>
+      </div>
+
+      <div class="final-card">
+        <div class="dossier-title">
+          <span>Общий отчёт</span>
+          <span>«Комок мыслей» команды</span>
+        </div>
+        <textarea id="dossier" class="dossier-area" readonly></textarea>
+      </div>
+    </section>
+
+    <div class="reset-link" id="reset-all">Сбросить данные миссии (для ведущего)</div>
+  </main>
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = "crid_ta_bar_state_strategy_neuro_v2"; // новый ключ
+  const TOTAL_STEPS = 9; // 8 заданий + финальный код
+  const MISSION_MINUTES = 50;
+
+  const state = loadState();
+
+  const teamInput = document.getElementById("team-name");
+  const timerEl = document.getElementById("timer");
+  const timerValueEl = document.getElementById("timer-value");
+  const timerStatusEl = document.getElementById("timer-status");
+  const progressFillEl = document.getElementById("progress-fill");
+  const progressStepsEl = document.getElementById("progress-steps");
+  const progressPercentEl = document.getElementById("progress-percent");
+  const dossierEl = document.getElementById("dossier");
+  const resetLink = document.getElementById("reset-all");
+  const finalInput = document.getElementById("final-code");
+  const finalBtn = document.getElementById("check-code");
+  const finalMsg = document.getElementById("final-message");
+  const missionCards = document.querySelectorAll(".mission-card");
+
+  let timerInterval = null;
+
+  init();
+
+  function init() {
+    // команда
+    teamInput.value = state.teamName || "";
+    teamInput.addEventListener("input", () => {
+      state.teamName = teamInput.value;
+      saveState();
+    });
+
+    // задания
+    missionCards.forEach(card => {
+      const id = card.getAttribute("data-task-id");
+      const notesEl = card.querySelector(".mission-notes");
+      const checkboxEl = card.querySelector(".mission-complete");
+      const chipEl = card.querySelector(".mission-status-chip");
+
+      if (!state.tasks[id]) {
+        state.tasks[id] = { completed: false, notes: "" };
+      }
+
+      notesEl.value = state.tasks[id].notes || "";
+      checkboxEl.checked = !!state.tasks[id].completed;
+      updateMissionCardUI(card, state.tasks[id].completed, chipEl);
+
+      notesEl.addEventListener("input", () => {
+        state.tasks[id].notes = notesEl.value;
+        saveState();
+        updateDossier();
+      });
+
+      checkboxEl.addEventListener("change", () => {
+        state.tasks[id].completed = checkboxEl.checked;
+        updateMissionCardUI(card, checkboxEl.checked, chipEl);
+        saveState();
+        updateProgress();
+      });
+    });
+
+    // таймер
+    if (!state.timerEnd) {
+      const end = Date.now() + MISSION_MINUTES * 60 * 1000;
+      state.timerEnd = end;
+      saveState();
+    }
+    startTimer();
+
+    // финальный код
+    if (state.finalSolved) {
+      handleFinalSolvedUI();
+    }
+
+    finalBtn.addEventListener("click", onCheckFinalCode);
+    finalInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        onCheckFinalCode();
+      }
+    });
+
+    // досье и прогресс
+    updateDossier();
+    updateProgress();
+
+    // сброс
+    resetLink.addEventListener("click", () => {
+      const sure = confirm("Сбросить все данные миссии для этой команды?\nБудут очищены заметки, таймер и прогресс.");
+      if (!sure) return;
+      localStorage.removeItem(STORAGE_KEY);
+      window.location.reload();
+    });
+  }
+
+  function updateMissionCardUI(card, completed, chipEl) {
+    const deptText = card.querySelector(".mission-dept").textContent || "";
+    if (completed) {
+      card.classList.add("completed");
+      chipEl.textContent = "Задание выполнено";
+    } else {
+      card.classList.remove("completed");
+      if (deptText.includes("Стратегическое")) {
+        chipEl.textContent = "Сценарий в разработке";
+      } else {
+        chipEl.textContent = "Эксперимент в процессе";
+      }
+    }
+  }
+
+  function startTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      const now = Date.now();
+      const remaining = state.timerEnd - now;
+
+      if (remaining <= 0) {
+        clearInterval(timerInterval);
+        timerValueEl.textContent = "00:00";
+        timerStatusEl.textContent = "Время операции истекло. Обратитесь к ведущему.";
+        timerEl.classList.add("warning");
+        return;
+      }
+
+      const minutes = Math.floor(remaining / 60000);
+      const seconds = Math.floor((remaining % 60000) / 1000);
+      timerValueEl.textContent =
+        String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+
+      if (minutes < 5) {
+        timerEl.classList.add("warning");
+        timerStatusEl.textContent = "Критический интервал: менее 5 минут.";
+      } else {
+        timerEl.classList.remove("warning");
+        timerStatusEl.textContent = "На миссию отведено 50 минут.";
+      }
+    }, 1000);
+  }
+
+  function updateProgress() {
+    const completedTasks = Object.values(state.tasks).filter(t => t.completed).length;
+    const finalStep = state.finalSolved ? 1 : 0;
+    const stepsDone = completedTasks + finalStep;
+    const percent = Math.round((stepsDone / TOTAL_STEPS) * 100);
+
+    progressFillEl.style.width = percent + "%";
+    progressStepsEl.textContent = stepsDone + " / " + TOTAL_STEPS + " шагов";
+    progressPercentEl.textContent = percent + "%";
+  }
+
+  function updateDossier() {
+    const lines = [];
+    for (let i = 1; i <= 8; i++) {
+      const t = state.tasks[i];
+      if (t && t.notes && t.notes.trim() !== "") {
+        lines.push("#" + i + ": " + t.notes.trim());
+      }
+    }
+    dossierEl.value = lines.join("\n\n");
+  }
+
+  function onCheckFinalCode() {
+    const val = (finalInput.value || "").trim().toLowerCase();
+    if (!val) {
+      finalMsg.textContent = "Сначала введите код.";
+      finalMsg.className = "final-message error";
+      return;
+    }
+
+    if (val === "секрет") {
+      state.finalSolved = true;
+      saveState();
+      handleFinalSolvedUI();
+      updateProgress();
+    } else {
+      finalMsg.textContent = "Код не принят. Проверьте улики и попробуйте ещё раз.";
+      finalMsg.className = "final-message error";
+    }
+  }
+
+  function handleFinalSolvedUI() {
+    finalMsg.textContent = "Код принят. Обратитесь к ведущему.";
+    finalMsg.className = "final-message success";
+    finalInput.disabled = true;
+    finalBtn.disabled = true;
+    finalBtn.textContent = "Код подтверждён";
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        return {
+          teamName: "",
+          tasks: {},
+          finalSolved: false,
+          timerEnd: null
+        };
+      }
+      const parsed = JSON.parse(raw);
+      return Object.assign(
+        { teamName: "", tasks: {}, finalSolved: false, timerEnd: null },
+        parsed
+      );
+    } catch (e) {
+      console.error("Ошибка чтения state:", e);
+      return {
+        teamName: "",
+        tasks: {},
+        finalSolved: false,
+        timerEnd: null
+      };
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.error("Ошибка сохранения state:", e);
+    }
+  }
+})();
+</script>
+</body>
+</html>
